@@ -29,7 +29,8 @@ local gameState = {
 local function getAlivePlayers()
 	local alive = {}
 	for _, player in pairs(Players:GetPlayers()) do
-		if player.Character then
+		-- Only count players who are registered in the current round
+		if gameState.playersInRound[player.UserId] and player.Character then
 			local humanoid = player.Character:FindFirstChild("Humanoid")
 			if humanoid and humanoid.Health > 0 then
 				table.insert(alive, player)

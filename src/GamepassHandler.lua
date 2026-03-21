@@ -25,14 +25,21 @@ end
 -- ============================
 -- APPLY GAMEPASS BENEFITS
 -- ============================
+-- Track which players already have CharacterAdded connected to avoid stacking
+local speedCoilConnected = {}
+
 local function applyGamepassBenefits(player)
 	-- Speed Coil
 	if GameConfig.Gamepasses.SpeedCoil ~= 0 then
 		if playerOwnsPass(player, GameConfig.Gamepasses.SpeedCoil) then
-			player.CharacterAdded:Connect(function(character)
-				local humanoid = character:WaitForChild("Humanoid")
-				humanoid.WalkSpeed = GameConfig.SpeedCoilSpeed
-			end)
+			-- Only connect CharacterAdded once per player
+			if not speedCoilConnected[player.UserId] then
+				speedCoilConnected[player.UserId] = true
+				player.CharacterAdded:Connect(function(character)
+					local humanoid = character:WaitForChild("Humanoid")
+					humanoid.WalkSpeed = GameConfig.SpeedCoilSpeed
+				end)
+			end
 
 			-- Apply to current character if already spawned
 			if player.Character then
@@ -47,17 +54,18 @@ local function applyGamepassBenefits(player)
 	-- VIP
 	if GameConfig.Gamepasses.VIP ~= 0 then
 		if playerOwnsPass(player, GameConfig.Gamepasses.VIP) then
-			-- Add a VIP tag (visible on leaderboard or nametag)
-			local vipTag = Instance.new("BoolValue")
-			vipTag.Name = "IsVIP"
-			vipTag.Value = true
-			vipTag.Parent = player
+			-- Only add VIP tag once
+			if not player:FindFirstChild("IsVIP") then
+				local vipTag = Instance.new("BoolValue")
+				vipTag.Name = "IsVIP"
+				vipTag.Value = true
+				vipTag.Parent = player
 
-			-- VIP chat tag (optional)
-			local chatTag = Instance.new("StringValue")
-			chatTag.Name = "ChatTag"
-			chatTag.Value = "VIP"
-			chatTag.Parent = player
+				local chatTag = Instance.new("StringValue")
+				chatTag.Name = "ChatTag"
+				chatTag.Value = "VIP"
+				chatTag.Parent = player
+			end
 		end
 	end
 end
@@ -89,6 +97,10 @@ Players.PlayerAdded:Connect(function(player)
 	-- Small delay to ensure everything is loaded
 	task.wait(1)
 	applyGamepassBenefits(player)
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	speedCoilConnected[player.UserId] = nil
 end)
 
 print("✅ GamepassHandler loaded!")

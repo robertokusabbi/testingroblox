@@ -10,8 +10,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage:WaitForChild("GameConfig"))
 local RemoteEvents = ReplicatedStorage:WaitForChild("RemoteEvents")
 local UpdateUI = RemoteEvents:WaitForChild("UpdateUI")
-local StageCompleted = RemoteEvents:WaitForChild("StageCompleted")
+local StageCompletedRemote = RemoteEvents:WaitForChild("StageCompleted")
 local UsePass = RemoteEvents:WaitForChild("UsePass")
+
+-- BindableEvent for server-to-server communication (e.g. StatsTracker)
+local StageCompletedBindable = Instance.new("BindableEvent")
+StageCompletedBindable.Name = "StageCompletedBindable"
+StageCompletedBindable.Parent = ReplicatedStorage
 
 local dataStore = DataStoreService:GetDataStore(GameConfig.DataStoreKey)
 local Stages = game.Workspace:WaitForChild("Stages")
@@ -96,8 +101,8 @@ local function setPlayerStage(player, stage)
 			hasPass = data[GameConfig.PassKey],
 		})
 
-		-- Notify stats tracker
-		StageCompleted:Fire(player, stage)
+		-- Notify stats tracker (server-to-server via BindableEvent)
+		StageCompletedBindable:Fire(player, stage)
 
 		-- Save
 		savePlayerData(player)
@@ -137,7 +142,7 @@ local function setupCheckpoints()
 						if i == currentStage + 1 then
 							setPlayerStage(player, i)
 							-- Notify client for visual effects
-							StageCompleted:FireClient(player, i)
+							StageCompletedRemote:FireClient(player, i)
 						elseif i == 1 and currentStage == 1 then
 							-- Touching Stage 1 checkpoint sets spawn
 							respawnAtCheckpoint(player)
@@ -232,12 +237,14 @@ Players.PlayerAdded:Connect(function(player)
 		task.wait(0.5)
 		respawnAtCheckpoint(player)
 
-		-- Send initial UI data
+		-- Send initial UI data (read current values, not stale captured ones)
+		local currentData = playerData[player.UserId]
+		local currentStage = currentData and currentData[GameConfig.StageKey] or 1
 		UpdateUI:FireClient(player, {
 			type = "StageUpdate",
-			stage = stage,
-			stageName = GameConfig.StageNames[stage] or ("Stage " .. stage),
-			hasPass = data[GameConfig.PassKey],
+			stage = currentStage,
+			stageName = GameConfig.StageNames[currentStage] or ("Stage " .. currentStage),
+			hasPass = currentData and currentData[GameConfig.PassKey] or false,
 		})
 	end)
 end)

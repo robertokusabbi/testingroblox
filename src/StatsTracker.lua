@@ -9,7 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage:WaitForChild("GameConfig"))
 local RemoteEvents = ReplicatedStorage:WaitForChild("RemoteEvents")
 local UpdateUI = RemoteEvents:WaitForChild("UpdateUI")
-local StageCompleted = RemoteEvents:WaitForChild("StageCompleted")
+-- Use BindableEvent for server-to-server communication (created by CheckpointHandler)
+local StageCompletedBindable = ReplicatedStorage:WaitForChild("StageCompletedBindable", 10)
 
 -- ============================
 -- STATS DATA
@@ -99,8 +100,8 @@ end
 -- ============================
 -- EVENT LISTENERS
 -- ============================
--- Listen for stage completions (fired by CheckpointHandler)
-StageCompleted.Event:Connect(function(player, stage)
+-- Listen for stage completions (fired by CheckpointHandler via BindableEvent)
+StageCompletedBindable.Event:Connect(function(player, stage)
 	recordStageClear(player, stage - 1)  -- cleared the previous stage
 	recordStageAttempt(player, stage)      -- now attempting this stage
 

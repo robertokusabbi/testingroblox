@@ -104,7 +104,7 @@ part.Touched:Connect(function(hit)
     if humanoid then
         local hrp = hit.Parent:FindFirstChild("HumanoidRootPart")
         if hrp then
-            hrp.Velocity = hrp.Velocity + (direction.Unit * speed)
+            hrp.AssemblyLinearVelocity = hrp.AssemblyLinearVelocity + (direction.Unit * speed)
         end
     end
 end)
@@ -240,9 +240,13 @@ for _, panel in pairs(GlassBridge:GetChildren()) do
 
             if not isSafe then
                 -- FAKE panel: shatters when stepped on
+                local shattered = false
                 panel.Touched:Connect(function(hit)
+                    if shattered then return end
                     local humanoid = hit.Parent:FindFirstChild("Humanoid")
                     if humanoid then
+                        shattered = true
+
                         -- Shatter effect
                         panel.Transparency = 0.9
                         panel.CanCollide = false
@@ -258,6 +262,7 @@ for _, panel in pairs(GlassBridge:GetChildren()) do
                         panel.Transparency = 0.3
                         panel.CanCollide = true
                         panel.Color = Color3.fromRGB(200, 230, 255)
+                        shattered = false
                     end
                 end)
             end
